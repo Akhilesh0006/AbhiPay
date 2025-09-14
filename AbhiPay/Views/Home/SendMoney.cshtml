@@ -1,0 +1,480 @@
+@{
+    ViewData["Title"] = "Send Money - AbhiPay";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2 d-md-block bg-light sidebar">
+            <div class="position-sticky pt-3">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/Home/Dashboard">
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/Home/SendMoney">
+                            <i class="fas fa-paper-plane"></i> Send Money
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/Home/Transactions">
+                            <i class="fas fa-history"></i> Transactions
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/Home/Profile">
+                            <i class="fas fa-user"></i> Profile
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Main content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2"><i class="fas fa-paper-plane text-primary"></i> Send Money</h1>
+            </div>
+
+            <div class="row">
+                <!-- Send Money Form -->
+                <div class="col-lg-8">
+                    <div class="card shadow-sm">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-money-bill-wave"></i> Transfer Details
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="sendMoneyForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="recipientMobile" class="form-label">Recipient Mobile Number</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">+91</span>
+                                                <input type="tel" class="form-control" id="recipientMobile" name="recipientMobile" 
+                                                       required pattern="[0-9]{10}" maxlength="10" placeholder="9876543210">
+                                            </div>
+                                            <div class="invalid-feedback"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="recipientName" class="form-label">Recipient Name (Optional)</label>
+                                            <input type="text" class="form-control" id="recipientName" name="recipientName" 
+                                                   placeholder="Enter recipient name">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="amount" class="form-label">Amount (₹)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        <input type="number" class="form-control" id="amount" name="amount" 
+                                               required min="1" max="100000" step="0.01" placeholder="0.00">
+                                    </div>
+                                    <div class="invalid-feedback"></div>
+                                    <small class="form-text text-muted">Minimum: ₹1, Maximum: ₹1,00,000</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="description" class="form-label">Description (Optional)</label>
+                                    <textarea class="form-control" id="description" name="description" rows="3" 
+                                              placeholder="Add a note for this transaction"></textarea>
+                                </div>
+
+                                <!-- Quick Amount Buttons -->
+                                <div class="mb-3">
+                                    <label class="form-label">Quick Amount</label>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="setAmount(100)">₹100</button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="setAmount(500)">₹500</button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="setAmount(1000)">₹1,000</button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="setAmount(2000)">₹2,000</button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="setAmount(5000)">₹5,000</button>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary btn-lg" id="sendMoneyBtn">
+                                        <i class="fas fa-paper-plane"></i> Send Money
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaction Summary -->
+                <div class="col-lg-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-receipt"></i> Transaction Summary
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="transactionSummary">
+                                <p class="text-muted">Enter details to see transaction summary</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Transactions -->
+                    <div class="card shadow-sm mt-3">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-clock"></i> Recent Transactions
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="recentTransactions">
+                                <div class="text-center">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Transaction Confirmation Modal -->
+<div class="modal fade" id="confirmationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-shield-alt fa-3x text-success"></i>
+                </div>
+                <h6>Please confirm your transaction details:</h6>
+                <div class="row">
+                    <div class="col-6"><strong>To:</strong></div>
+                    <div class="col-6" id="confirmRecipient"></div>
+                </div>
+                <div class="row">
+                    <div class="col-6"><strong>Amount:</strong></div>
+                    <div class="col-6" id="confirmAmount"></div>
+                </div>
+                <div class="row">
+                    <div class="col-6"><strong>Description:</strong></div>
+                    <div class="col-6" id="confirmDescription"></div>
+                </div>
+                <div class="row">
+                    <div class="col-6"><strong>Processing Fee:</strong></div>
+                    <div class="col-6" id="confirmFee"></div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-6"><strong>Total:</strong></div>
+                    <div class="col-6" id="confirmTotal"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmTransactionBtn">
+                    <i class="fas fa-check"></i> Confirm & Send
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Transaction Result Modal -->
+<div class="modal fade" id="resultModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="resultTitle">Transaction Result</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="resultIcon" class="mb-3"></div>
+                <p id="resultMessage"></p>
+                <div id="transactionDetails" class="mt-3"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    loadRecentTransactions();
+    setupFormValidation();
+    setupRealTimeUpdates();
+});
+
+// Form submission
+document.getElementById('sendMoneyForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    showConfirmationModal();
+});
+
+// Show confirmation modal
+function showConfirmationModal() {
+    const formData = new FormData(document.getElementById('sendMoneyForm'));
+    const amount = parseFloat(formData.get('amount'));
+    const fee = Math.round(amount * 0.02 * 100) / 100; // 2% fee
+    const total = amount + fee;
+
+    document.getElementById('confirmRecipient').textContent = 
+        `+91 ${formData.get('recipientMobile')} ${formData.get('recipientName') ? '(' + formData.get('recipientName') + ')' : ''}`;
+    document.getElementById('confirmAmount').textContent = `₹${amount.toFixed(2)}`;
+    document.getElementById('confirmDescription').textContent = formData.get('description') || 'No description';
+    document.getElementById('confirmFee').textContent = `₹${fee.toFixed(2)}`;
+    document.getElementById('confirmTotal').textContent = `₹${total.toFixed(2)}`;
+
+    $('#confirmationModal').modal('show');
+}
+
+// Confirm transaction
+document.getElementById('confirmTransactionBtn').addEventListener('click', async function() {
+    const formData = new FormData(document.getElementById('sendMoneyForm'));
+    const data = Object.fromEntries(formData);
+
+    this.disabled = true;
+    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+    try {
+        const response = await fetch('/api/Payment/send-money', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+        
+        $('#confirmationModal').modal('hide');
+        showResultModal(result, response.ok);
+        
+        if (response.ok) {
+            document.getElementById('sendMoneyForm').reset();
+            loadRecentTransactions();
+        }
+    } catch (error) {
+        showResultModal({ message: 'An error occurred during transaction' }, false);
+    } finally {
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-check"></i> Confirm & Send';
+    }
+});
+
+// Show result modal
+function showResultModal(result, success) {
+    const title = document.getElementById('resultTitle');
+    const icon = document.getElementById('resultIcon');
+    const message = document.getElementById('resultMessage');
+    const details = document.getElementById('transactionDetails');
+
+    if (success) {
+        title.textContent = 'Transaction Successful!';
+        icon.innerHTML = '<i class="fas fa-check-circle fa-3x text-success"></i>';
+        message.textContent = result.message || 'Your transaction has been processed successfully.';
+        
+        details.innerHTML = `
+            <div class="alert alert-success">
+                <strong>Transaction ID:</strong> ${result.transactionId}<br>
+                <strong>Amount:</strong> ₹${result.amount}<br>
+                <strong>Recipient:</strong> ${result.recipientMobile}<br>
+                <strong>Status:</strong> ${result.status}
+            </div>
+        `;
+    } else {
+        title.textContent = 'Transaction Failed';
+        icon.innerHTML = '<i class="fas fa-times-circle fa-3x text-danger"></i>';
+        message.textContent = result.message || 'Your transaction could not be processed.';
+        details.innerHTML = '';
+    }
+
+    $('#resultModal').modal('show');
+}
+
+// Set quick amount
+function setAmount(amount) {
+    document.getElementById('amount').value = amount;
+    updateTransactionSummary();
+}
+
+// Update transaction summary
+function updateTransactionSummary() {
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const fee = Math.round(amount * 0.02 * 100) / 100;
+    const total = amount + fee;
+
+    if (amount > 0) {
+        document.getElementById('transactionSummary').innerHTML = `
+            <div class="row">
+                <div class="col-6">Amount:</div>
+                <div class="col-6">₹${amount.toFixed(2)}</div>
+            </div>
+            <div class="row">
+                <div class="col-6">Processing Fee:</div>
+                <div class="col-6">₹${fee.toFixed(2)}</div>
+            </div>
+            <hr>
+            <div class="row">
+                <div class="col-6"><strong>Total:</strong></div>
+                <div class="col-6"><strong>₹${total.toFixed(2)}</strong></div>
+            </div>
+        `;
+    }
+}
+
+// Load recent transactions
+async function loadRecentTransactions() {
+    try {
+        const response = await fetch('/api/Transaction/recent');
+        const transactions = await response.json();
+        
+        if (transactions.length > 0) {
+            const html = transactions.map(t => `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <small class="text-muted">${t.recipientMobile}</small><br>
+                        <small>${t.timeAgo}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-${t.status === 'Completed' ? 'success' : 'warning'}">${t.status}</span><br>
+                        <strong>₹${t.amount}</strong>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('recentTransactions').innerHTML = html;
+        } else {
+            document.getElementById('recentTransactions').innerHTML = 
+                '<p class="text-muted text-center">No recent transactions</p>';
+        }
+    } catch (error) {
+        document.getElementById('recentTransactions').innerHTML = 
+            '<p class="text-danger text-center">Error loading transactions</p>';
+    }
+}
+
+// Setup form validation
+function setupFormValidation() {
+    const form = document.getElementById('sendMoneyForm');
+    const inputs = form.querySelectorAll('input, textarea');
+    
+    inputs.forEach(input => {
+        input.addEventListener('input', function() {
+            if (this.name === 'amount') {
+                updateTransactionSummary();
+            }
+            validateField(this);
+        });
+    });
+}
+
+// Validate individual field
+function validateField(field) {
+    const value = field.value.trim();
+    let isValid = true;
+    let message = '';
+
+    switch (field.name) {
+        case 'recipientMobile':
+            isValid = /^[0-9]{10}$/.test(value);
+            message = 'Please enter a valid 10-digit mobile number';
+            break;
+        case 'amount':
+            const amount = parseFloat(value);
+            isValid = amount >= 1 && amount <= 100000;
+            message = 'Amount must be between ₹1 and ₹1,00,000';
+            break;
+    }
+
+    field.classList.toggle('is-valid', isValid && value);
+    field.classList.toggle('is-invalid', !isValid && value);
+    
+    const feedback = field.parentNode.querySelector('.invalid-feedback');
+    if (feedback) {
+        feedback.textContent = message;
+    }
+}
+
+// Setup real-time updates
+function setupRealTimeUpdates() {
+    // Connect to SignalR hub for real-time notifications
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl("/notificationHub")
+        .build();
+
+    connection.start().then(function () {
+        console.log("SignalR Connected");
+    }).catch(function (err) {
+        console.error("SignalR Connection Error: ", err);
+    });
+
+    connection.on("ReceiveNotification", function (notification) {
+        showNotification(notification);
+    });
+
+    connection.on("ReceivePopup", function (notification) {
+        showPopup(notification);
+    });
+}
+
+// Show notification
+function showNotification(notification) {
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${notification.type === 'transaction' ? 'info' : 'success'} alert-dismissible fade show position-fixed`;
+    alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alert.innerHTML = `
+        <strong>${notification.title}</strong><br>
+        ${notification.message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alert);
+    
+    setTimeout(() => {
+        if (alert.parentNode) {
+            alert.remove();
+        }
+    }, 5000);
+}
+
+// Show popup
+function showPopup(notification) {
+    // Create a more prominent popup notification
+    const popup = document.createElement('div');
+    popup.className = 'position-fixed';
+    popup.style.cssText = 'top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10000;';
+    popup.innerHTML = `
+        <div class="card shadow-lg" style="min-width: 400px;">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">${notification.title}</h5>
+            </div>
+            <div class="card-body">
+                <p>${notification.message}</p>
+                <button class="btn btn-primary" onclick="this.parentElement.parentElement.parentElement.remove()">OK</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(popup);
+    
+    setTimeout(() => {
+        if (popup.parentNode) {
+            popup.remove();
+        }
+    }, 10000);
+}
+</script>
